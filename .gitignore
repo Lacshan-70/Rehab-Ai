@@ -1,0 +1,7 @@
+# Python ignore list
+venv/
+__pycache__/
+*.pyc
+.vscode/
+session_data.csv
+.DS_Store
