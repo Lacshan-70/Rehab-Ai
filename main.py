@@ -6,13 +6,13 @@ def main():
     # 1. Initialize AI Engine
     engine = RehabAIEngine(patient_id="P001", exercise="Knee_Flexion")
     
-    # 2. Setup Camera
+    # Setup Camera
     cap = cv2.VideoCapture(0)
     
-    # Transparency factor (0.4 means 40% opacity)
+    # Transparency factor
     alpha = 0.4 
     
-    print("Transparent UI Mode Active. Press 'q' to quit.")
+    print("RehabAI Production Engine Active. Press 'q' to quit.")
     
     while cap.isOpened():
         ret, frame = cap.read()
@@ -21,28 +21,37 @@ def main():
         # 3. Analyze frame
         data = engine.analyze_frame(frame)
         
-        # 4. Create Transparent UI Overlay
+        # 4. Prepare UI variables
+        is_waiting = (data['status'] == "WAITING_FOR_SETUP")
+        
+        # Colors: Amber (0, 215, 255) for setup, Green (0, 255, 0) for active
+        status_color = (0, 215, 255) if is_waiting else (0, 255, 0)
+        
+        # Placeholders
+        display_rom = "--" if is_waiting else f"{data['rom']} deg"
+        display_reps = "--" if is_waiting else f"{data['rep_count']}"
+        display_trend = data['trend'] if not is_waiting else "N/A"
+        
+        # 5. Draw Transparent UI Overlay
         overlay = frame.copy()
-        
-        # Draw the rectangle on the overlay layer
-        cv2.rectangle(overlay, (0, 0), (500, 200), (0, 0, 0), -1) 
-        
-        # Blend the overlay with the original frame
+        cv2.rectangle(overlay, (0, 0), (550, 230), (0, 0, 0), -1) 
         cv2.addWeighted(overlay, alpha, frame, 1 - alpha, 0, frame)
         
-        # 5. Draw Text (on top of the blended frame)
-        status_color = (0, 0, 255) if data['status'] == "WAITING_FOR_SETUP" else (0, 255, 0)
-        
+        # 6. Draw Text
         # Line 1: Status
         cv2.putText(frame, f"STATUS: {data['status']}", (20, 50), 
                     cv2.FONT_HERSHEY_SIMPLEX, 1, status_color, 2, cv2.LINE_AA)
         
-        # Line 2: Metrics
-        cv2.putText(frame, f"ROM: {data['rom']} deg | Reps: {data['rep_count']}", (20, 100), 
+        # Line 2: Exercise Name
+        cv2.putText(frame, "Exercise: Knee Flexion", (20, 95), 
                     cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2, cv2.LINE_AA)
         
-        # Line 3: AI Analysis
-        cv2.putText(frame, f"TREND: {data['trend']}", (20, 150), 
+        # Line 3: Metrics
+        cv2.putText(frame, f"ROM: {display_rom} | Reps: {display_reps}", (20, 140), 
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2, cv2.LINE_AA)
+        
+        # Line 4: Recovery Trend
+        cv2.putText(frame, f"Recovery Trend: {display_trend}", (20, 185), 
                     cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 0), 2, cv2.LINE_AA)
         
         # Show feed
